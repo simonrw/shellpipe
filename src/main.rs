@@ -1,11 +1,23 @@
-// Cargo.toml:
-// [package] name = "showpipe" version = "0.1.0" edition = "2021"
-// [dependencies] atty = "0.2"
-
 use std::fs::OpenOptions;
 use std::io::{self, Read, Write};
 
+use clap::Parser;
+
+#[derive(Parser)]
+/// Safely pipe commands inspecting their contents
+struct Args {}
+
 fn main() {
+    let _args = Args::parse();
+
+    // Open TTY
+    let tty = OpenOptions::new().read(true).write(true).open("/dev/tty");
+    if tty.is_err() {
+        eprintln!("no TTY available; refusing to continue");
+        std::process::exit(3);
+    }
+    let mut tty = tty.unwrap();
+
     // Read stdin
     let mut data = Vec::new();
     if let Err(e) = io::stdin().read_to_end(&mut data) {
@@ -20,14 +32,6 @@ fn main() {
         let _ = std::io::stderr().write_all(b"\n");
     }
     eprintln!("----- END SCRIPT PREVIEW -----");
-
-    // Open TTY
-    let tty = OpenOptions::new().read(true).write(true).open("/dev/tty");
-    if tty.is_err() {
-        eprintln!("no TTY available; refusing to continue");
-        std::process::exit(3);
-    }
-    let mut tty = tty.unwrap();
 
     // Prompt
     let _ = tty.write_all(b"Proceed to execute the above via bash? [y/N]: ");
